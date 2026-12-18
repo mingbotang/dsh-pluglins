@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "ETF tracker",
+    "description": "Dashboard for 34 key broad-market ETFs: quotes, shares and estimated capital flows from public market data.",
+    "detail": "docs/DETAIL.md"
+  }
+}

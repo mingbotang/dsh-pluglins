@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="my-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>大A宽基ETF国家队动向实时追踪DSH插件 · 技术方案</title>
+  <link rel="stylesheet" href="../../_design/review-base.css">
+  <link rel="stylesheet" href="../../_design/project-theme.css">
+  <script defer src="../../_design/review-runtime.js"></script>
+</head>
+<body data-layout="editorial">
+  <header class="doc-topbar">
+    <div class="brand-id">
+      <span>技术方案审阅</span>
+    </div>
+    <div class="topbar-right">
+      <nav class="doc-nav" data-toc aria-label="章节导航">
+        <a href="#sec-bg">背景</a>
+        <a href="#sec-arch">架构</a>
+        <a href="#sec-data">数据与接口</a>
+        <a href="#sec-flow">数据流</a>
+        <a href="#sec-code">核心实现</a>
+        <a href="#sec-risk">风险</a>
+        <a href="#sec-tasks">任务</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="doc-shell">
+    <main id="main-content">
+      <section class="hero" aria-labelledby="doc-title">
+        <div>
+          <h1 id="doc-title">大A宽基ETF国家队动向实时追踪 DSH 插件 · 技术方案</h1>
+          <p class="hero-lead">同源 Host 代理 + Provider 适配器 + 客户端纯函数派生；18 个板块、5 秒轮询、区块级降级。份额日度历史源是当前唯一硬门槛。</p>
+        </div>
+        <figure class="hero-graphic">
+          <div class="svg-stage">
+            <svg viewBox="0 0 560 240" role="img" aria-label="浏览器视图经 Host 代理访问公开数据源的整体关系">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--doc-brand)"></path>
+                </marker>
+              </defs>
+              <rect x="14" y="78" width="128" height="76" rx="8" fill="none" stroke="var(--doc-brand)" stroke-width="1.4"></rect>
+              <text x="78" y="106" text-anchor="middle" font-size="13" fill="var(--doc-text)">ETF 看板</text>
+              <text x="78" y="126" text-anchor="middle" font-size="11" fill="var(--doc-text-secondary)">conversation.view</text>
+              <rect x="200" y="60" width="150" height="112" rx="8" fill="none" stroke="var(--doc-brand)" stroke-width="1.4"></rect>
+              <text x="275" y="88" text-anchor="middle" font-size="13" fill="var(--doc-text)">Host 插件</text>
+              <text x="275" y="108" text-anchor="middle" font-size="11" fill="var(--doc-text-secondary)">/etf-api 路由</text>
+              <text x="275" y="126" text-anchor="middle" font-size="11" fill="var(--doc-text-secondary)">TTL 缓存 · 去重</text>
+              <text x="275" y="146" text-anchor="middle" font-size="11" fill="var(--doc-text-secondary)">Provider 适配器</text>
+              <rect x="420" y="34" width="126" height="52" rx="8" fill="none" stroke="var(--doc-brand)" stroke-width="1.4"></rect>
+              <text x="483" y="56" text-anchor="middle" font-size="12" fill="var(--doc-text)">腾讯行情</text>
+              <text x="483" y="74" text-anchor="middle" font-size="10" fill="var(--doc-text-secondary)">qt.gtimg.cn</text>
+              <rect x="420" y="98" width="126" height="52" rx="8" fill="none" stroke="var(--doc-brand)" stroke-width="1.4"></rect>
+              <text x="483" y="120" text-anchor="middle" font-size="12" fill="var(--doc-text)">K 线 / 指数</text>
+              <text x="483" y="138" text-anchor="middle" font-size="10" fill="var(--doc-text-secondary)">fqkline / day</text>
+              <rect x="420" y="162" width="126" height="52" rx="8" fill="none" stroke="var(--doc-brand)" stroke-width="1.4"></rect>
+              <text x="483" y="184" text-anchor="middle" font-size="12" fill="var(--doc-text)">份额 / 两融</text>
+              <text x="483" y="202" text-anchor="middle" font-size="10" fill="var(--doc-text-secondary)">Provider + 快照</text>
+              <rect x="200" y="186" width="150" height="38" rx="8" fill="none" stroke="var(--doc-text-secondary)" stroke-width="1.2" stroke-dasharray="4 3"></rect>
+              <text x="275" y="210" text-anchor="middle" font-size="11" fill="var(--doc-text-secondary)">dataDir：快照 / CSV</text>
+              <line x1="142" y1="116" x2="198" y2="116" stroke="var(--doc-brand)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+              <text x="170" y="108" text-anchor="middle" font-size="10" fill="var(--doc-text-secondary)">同源 fetch</text>
+              <line x1="350" y1="88" x2="418" y2="62" stroke="var(--doc-brand)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+              <line x1="350" y1="116" x2="418" y2="124" stroke="var(--doc-brand)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+              <line x1="350" y1="146" x2="418" y2="182" stroke="var(--doc-brand)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+              <line x1="275" y1="172" x2="275" y2="184" stroke="var(--doc-text-secondary)" stroke-width="1.2" marker-end="url(#arrow)"></line>
+            </svg>
+          </div>
+          <figcaption>浏览器不直连上游：所有请求经本机 Host 路由，统一缓存、限速与错误语义。</figcaption>
+        </figure>
+      </section>
+
+      <div class="sections-flow">
+        <section class="doc-section" id="sec-bg" aria-labelledby="h-bg">
+          <h2 id="h-bg"><span data-icon="summary" aria-hidden="true"></span>背景与验收门槛</h2>
+          <p>PRD 的 18 个板块中，概览、盘中量能、实时监控、重点 ETF、乖离率与两融可由公开行情在 5 秒轮询下完成；份额与申赎类板块依赖「ETF 日度份额历史」，当前免费源只核验到当前份额（腾讯总份额字段），日度历史需本地积累。</p>
+          <div class="gap-note">决策已定（2026-12-13，2026-12-14 复核）：<strong>不接 Tushare</strong>。份额自首次采集日 D0 起，交易日 18:00 起多窗口快照（cutoff 前 last-write-wins）+ CSV 回填；D0 前无 CSV 的日期不生成、不补造；PRD §7.1 已固化各板块降级口径。详见 <code>docs/data-spike.md</code>。</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>验收组</th><th>覆盖 AC</th><th>数据依赖</th><th>状态</th></tr></thead>
+              <tbody>
+                <tr><td>概览与刷新</td><td>AC-01 / 02 / 03 / 20 / 21</td><td>批量行情</td><td>已核验</td></tr>
+                <tr><td>份额与申赎</td><td>AC-04～AC-13</td><td>D0 快照 + CSV</td><td>已定（覆盖区间）</td></tr>
+                <tr><td>盘中量能与监控</td><td>AC-14～AC-17</td><td>指数/ETF 分时与日线</td><td>已核验</td></tr>
+                <tr><td>乖离率与两融</td><td>AC-18 / 19</td><td>指数日线、两融余额</td><td>已核验</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="doc-section" id="sec-arch" aria-labelledby="h-arch">
+          <h2 id="h-arch"><span data-icon="architecture" aria-hidden="true"></span>设计原则与整体架构</h2>
+          <ul>
+            <li><strong>同源代理</strong>：浏览器只请求 <code>/etf-api/*</code>，Host 负责上游 UA/Referer、8s 超时、同主机 300ms 串行与缓存。</li>
+            <li><strong>Provider 隔离</strong>：行情、K 线、份额、两融各自适配；每份数据携带 <code>source / asOf / stale</code>，缺失不补造。</li>
+            <li><strong>客户端计算</strong>：份额聚合、金额估算、成本盈亏、乖离率、量能预测都是纯函数，可单测、无服务端状态。</li>
+            <li><strong>零新基础设施</strong>：不引图表库、构建器、数据库、常驻任务；单文件 <code>client.js</code> + 原生 SVG。</li>
+          </ul>
+          <figure class="diagram-card" data-diagram>
+            <div class="diagram-output" tabindex="0" hidden></div>
+            <figcaption>模块职责与依赖边界</figcaption>
+            <details><summary>查看图源</summary><pre data-mermaid>flowchart LR
+  B["Browser: ETF 看板"] --> D["数据 Hook 5s 轮询"]
+  D --> F["纯函数派生"]
+  D --> H["Host /etf-api"]
+  H --> C["TTL 缓存 + in-flight 去重"]
+  C --> P["Provider 适配器"]
+  P --> U["腾讯行情 / fqkline / 东财两融"]
+  P --> S[("dataDir 快照 / CSV")]</pre></details>
+          </figure>
+        </section>
+
+        <section class="doc-section" id="sec-data" aria-labelledby="h-data">
+          <h2 id="h-data"><span data-icon="database" aria-hidden="true"></span>数据结构与接口</h2>
+          <p>统一单位：金额「元」、份额「份」、涨跌幅「百分数」、日期 <code>YYYY-MM-DD</code>；展示层统一除以 1e8 转亿元/亿份。</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>类型</th><th>字段</th><th>约束</th></tr></thead>
+              <tbody>
+                <tr><td><code>PoolItem</code></td><td>code / name / indexName / secid / indexSecid</td><td>34 只，secid 由市场前缀生成</td></tr>
+                <tr><td><code>Quote</code></td><td>code / price / pct / volume / amount / shares / asOf</td><td>price 缺失则整条不返回，进入 missing</td></tr>
+                <tr><td><code>MinutePoint</code></td><td>time / price / cumVolume / cumAmount</td><td>5 日分时；累计量额</td></tr>
+                <tr><td><code>DailyBar</code></td><td>code / date / close / amount</td><td>升序；停牌日不补</td></tr>
+                <tr><td><code>SharePoint</code></td><td>code / date / shares</td><td>shares &gt; 0；同日唯一</td></tr>
+                <tr><td><code>MarginPoint</code></td><td>date / financing / securities</td><td>元；按交易日</td></tr>
+                <tr><td><code>ApiEnvelope</code></td><td>ok / data / meta / error</td><td>meta 含 source、asOf、stale、missing</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>接口</th><th>参数</th><th>缓存</th><th>失败行为</th></tr></thead>
+              <tbody>
+                <tr><td><code>GET /etf-api/bootstrap</code></td><td>无</td><td>1h</td><td>启动失败即 503</td></tr>
+                <tr><td><code>GET /etf-api/quotes</code></td><td>codes ≤34</td><td>2s</td><td>旧缓存 stale；无缓存 502</td></tr>
+                <tr><td><code>GET /etf-api/intraday</code></td><td>codes / days ≤5</td><td>15s</td><td>同上</td></tr>
+                <tr><td><code>GET /etf-api/volume</code></td><td>无</td><td>15s</td><td>三指数分时/分市场/进度；失败 stale</td></tr>
+                <tr><td><code>GET /etf-api/kline</code></td><td>codes / days ≤300</td><td>30min</td><td>同上</td></tr>
+                <tr><td><code>GET /etf-api/shares</code></td><td>codes / from / to</td><td>6h</td><td>coverage 标完整度</td></tr>
+                <tr><td><code>POST /etf-api/shares/collect</code></td><td>无</td><td>不缓存</td><td>幂等；失败不落半份数据</td></tr>
+                <tr><td><code>GET /etf-api/margin</code></td><td>days ≤500</td><td>1h</td><td>无源时 PROVIDER_UNAVAILABLE</td></tr>
+                <tr><td><code>GET /etf-api/health</code></td><td>无</td><td>不缓存</td><td>返回各 Provider 状态</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="doc-section" id="sec-flow" aria-labelledby="h-flow">
+          <h2 id="h-flow"><span data-icon="flow" aria-hidden="true"></span>数据流与失败路径</h2>
+          <figure class="diagram-card" data-diagram>
+            <div class="diagram-output" tabindex="0" hidden></div>
+            <figcaption>行情主链路：缓存命中、stale 回退与错误信封</figcaption>
+            <details><summary>查看图源</summary><pre data-mermaid>sequenceDiagram
+  participant C as Client
+  participant H as Host
+  participant P as Provider
+  participant U as 上游
+  C->>H: GET /quotes?codes=34
+  H->>H: cache & in-flight 检查
+  H->>P: fetchQuotes(codes)
+  P->>U: qt.gtimg.cn 批量行情
+  U-->>P: JSON
+  P-->>H: normalized Quotes
+  H-->>C: ok + meta(asOf, stale=false)
+  loop 每 5 秒，页面可见
+    C->>H: GET /quotes?codes=34
+  end
+  Note over H,U: 超时/解析失败且有旧缓存 → stale=true；无缓存 → 502</pre></details>
+          </figure>
+          <p>客户端按区块渲染：配额、行情、份额、两融各自请求；单区块失败只替换该卡片内容，不清空整页。错误卡提供「重试」，重试期间禁用按钮；连续失败按 5s→10s→30s 退避。</p>
+        </section>
+
+        <section class="doc-section" id="sec-code" aria-labelledby="h-code">
+          <h2 id="h-code"><span data-icon="code" aria-hidden="true"></span>核心实现（设计示意，未运行）</h2>
+          <h3>Host 入口与路由</h3>
+          <pre><code class="language-js">import { createRuntime, resolveConfig } from './server/runtime.js'
+
+export const inject = ['webServer']
+
+export function apply(ctx, config) {
+  const runtime = createRuntime(resolveConfig(config))
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'prefix',
+    path: '/etf-api',
+    resource: (request, peer) => runtime.handle(request, peer),
+  }))
+  ctx.effect(() => () => runtime.dispose())
+}</code></pre>
+          <p>路由只接受 owner peer；<code>codes</code> 必须属于 34 只池，非法值直接 400，不拼接进上游 URL。</p>
+          <pre><code class="language-js">async function handle(request, peer) {
+  if (peer?.principal?.kind !== 'owner') return json(403, error('FORBIDDEN', '仅本机所有者可用', false))
+  if (request.method !== 'GET') return json(405, error('BAD_REQUEST', '仅支持 GET', false))
+  const url = new URL(request.url)
+  const route = ROUTES[url.pathname.slice('/etf-api'.length)]
+  if (!route) return json(404, error('BAD_REQUEST', '未知接口', false))
+  const parsed = route.parse(url.searchParams, config)
+  if (!parsed.ok) return json(400, parsed.error)
+
+  const key = route.cacheKey(parsed.value)
+  const cached = cache.get(key)
+  if (cached && Date.now() - cached.at &lt; route.ttl) return json(200, ok(cached.data, cached.meta))
+  try {
+    const data = await dedupe(key, () => route.run(parsed.value))
+    const meta = { source: data.source, asOf: data.asOf, fetchedAt: Date.now(), stale: false }
+    cache.set(key, { data, meta, at: Date.now() })
+    return json(200, ok(data, meta))
+  } catch (e) {
+    if (cached) return json(200, ok(cached.data, { ...cached.meta, stale: true }))
+    return json(502, error(e.code ?? 'UPSTREAM_HTTP', e.message, e.retryable ?? true))
+  }
+}</code></pre>
+
+          <h3>行情归一化（腾讯主源）</h3>
+          <pre><code class="language-js">const QUOTE_URL = 'https://qt.gtimg.cn/q='
+
+export async function fetchQuotes(codes, cfg) {
+  const qcodes = codes.map(c => (/^(51|56|58)/.test(c) ? 'sh' : 'sz') + c).join(',')
+  const text = await getText(QUOTE_URL + qcodes, { encoding: 'gb18030' }, cfg)
+  const items = [], missing = []
+  for (const line of text.split(';')) {
+    const m = line.match(/="([^"]+)"/); if (!m) continue
+    const p = m[1].split('~')
+    if (p.length &lt; 76) continue
+    const code = p[2], price = Number(p[3])
+    if (!Number.isFinite(price) || price &lt;= 0) { missing.push(code); continue }
+    items.push({
+      code, price,
+      pct: Number(p[32]) || 0,
+      volume: Number(p[6]) || 0,
+      amount: Number(p[37]) * 1e4,
+      shares: Number(p[72]) || null,
+      asOf: parseTencentTime(p[30]),
+    })
+  }
+  return { items, missing, source: 'tencent-quote', asOf: new Date().toISOString() }
+}</code></pre>
+          <p>已核验：34/34 只一次返回；510050 总份额 25,075,566,800 份；GBK 需按 gb18030 解码。东财 push2 仅作备源。</p>
+
+          <h3>份额聚合与成本（纯函数）</h3>
+          <pre><code class="language-js">export function aggregateShares(seriesByCode, codes, from, to) {
+  const byDate = new Map()
+  for (const code of codes) {
+    const rows = (seriesByCode[code] ?? []).filter(r => r.date >= from &amp;&amp; r.date &lt;= to)
+    for (let i = 1; i &lt; rows.length; i++) {
+      const delta = rows[i].shares - rows[i - 1].shares
+      const cur = byDate.get(rows[i].date) ?? { delta: 0, covered: 0 }
+      byDate.set(rows[i].date, { delta: cur.delta + delta, covered: cur.covered + 1 })
+    }
+  }
+  return [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, v]) => ({ date, delta: v.delta, covered: v.covered }))
+}
+
+export function costBasis(rounds, lastPrice) {
+  let held = 0, cost = 0, realized = 0
+  for (const r of rounds) {
+    if (r.direction === 'buy') { held += r.shares; cost += r.shares * r.price; continue }
+    const used = Math.min(held, r.shares)
+    const avg = held > 0 ? cost / held : 0
+    realized += used * (r.price - avg)
+    cost -= used * avg
+    held -= used
+  }
+  return { shares: held, cost, marketValue: held * lastPrice, pnl: held * lastPrice - cost, realized }
+}</code></pre>
+          <p>审查重点：首日基线是否用前一交易日份额、<code>lastPrice</code> 是否显式传入、浮点误差是否只在展示层取整。</p>
+        </section>
+
+        <section class="doc-section" id="sec-risk" aria-labelledby="h-risk">
+          <h2 id="h-risk"><span data-icon="metrics" aria-hidden="true"></span>风险与兼容</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>风险</th><th>影响</th><th>缓解</th><th>验证</th></tr></thead>
+              <tbody>
+                <tr><td>不接 Tushare：D0 前历史缺失</td><td>年度/回升/成本等不能按原区间验收</td><td>PRD §7.1：D0 快照 + CSV；页面标覆盖区间</td><td>已确认（2026-12-13）</td></tr>
+                <tr><td>每日快照漏采</td><td>份额缺口，腾讯无法回补</td><td>18:00 起多窗口 + cutoff 前 last-write-wins + 启动补采</td><td>模拟停机/失败</td></tr>
+                <tr><td>采集窗口未实测</td><td>单窗口可能锁到未结算份额</td><td>多窗口 + 首周日志对照最终值</td><td>T5b 首周抽样</td></tr>
+                <tr><td>20 日均额源断开</td><td>倍量/较 20 日均不可用</td><td>成交量 × 收盘价估算并标注；仍无则「数据不足」</td><td>模拟断连</td></tr>
+                <tr><td>汇金静态数据缺失</td><td>汇金列无值</td><td>允许 null，显示「—」并标注</td><td>34 条对账</td></tr>
+                <tr><td>CSV 格式错误或同日重复</td><td>覆盖区间错乱</td><td>导入校验；重复报错；保留原文件</td><td>坏行/重复/乱序单测</td></tr>
+                <tr><td>上游限流/反爬</td><td>5 秒轮询偶发失败</td><td>2s 缓存、去重、300ms 串行、退避</td><td>连续 10 分钟失败率</td></tr>
+                <tr><td>东财 push2/push2his 断开</td><td>行情/成交额备源不可用</td><td>腾讯主源；东财按需 + 缓存 + 退避</td><td>T0 已复现</td></tr>
+                <tr><td>腾讯总份额与场内份额口径</td><td>金额估算偏差</td><td>口径说明 + 抽样核对</td><td>5 只 ETF 对交易所</td></tr>
+                <tr><td>腾讯 GBK 解码失败</td><td>行情不可用</td><td>固定 gb18030，失败报 PROVIDER_UNAVAILABLE</td><td>单测 + 真机</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>兼容性：DSH 0.2.2-rc.5（当前安装）；使用稳定的 webServer / slots / locale / conversation.view 契约；浏览器支持最近两个大版本 Chrome/Edge/Safari。</p>
+        </section>
+
+        <section class="doc-section" id="sec-tasks" aria-labelledby="h-tasks">
+          <h2 id="h-tasks"><span data-icon="module" aria-hidden="true"></span>任务分解</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>任务</th><th>前置</th><th>交付物</th><th>验收</th></tr></thead>
+              <tbody>
+                <tr><td>T0 数据源可行性（G1）</td><td>—</td><td>docs/data-spike.md</td><td>✅ 已完成；决策：不接 Tushare</td></tr>
+                <tr><td>T1 bundle 骨架</td><td>T0 可并行</td><td>package.json / patch / locale / icon</td><td>插件行可见且激活</td></tr>
+                <tr><td>T2 路由 + 缓存 + 信封</td><td>T1</td><td>server/routes.js / cache.js / runtime.js</td><td>health 200；非法 code 400；stale</td></tr>
+                <tr><td>T3 行情 Provider（腾讯主）</td><td>T2</td><td>server/providers/quotes.js</td><td>34 只完整；缺字段单测</td></tr>
+                <tr><td>T4 K 线 Provider</td><td>T2</td><td>server/providers/kline.js</td><td>250 日对齐交易日</td></tr>
+                <tr><td>T4b 量能接口</td><td>T2</td><td>providers/volume.js</td><td>三指数分时、分市场与进度</td></tr>
+                <tr><td>T4c 汇金 2025 静态数据</td><td>T1</td><td>data/huijin-2025.json</td><td>34 条；缺失 null 显示「—」</td></tr>
+                <tr><td>T4d 20 日均额兜底</td><td>T4</td><td>providers/kline.js</td><td>东财失败→成交量 × 收盘价估算并标注</td></tr>
+                <tr><td>T5a 份额存储与合并读取</td><td>T0 / T2</td><td>shares.js / store.js</td><td>CSV 优先、快照补缺；coverage 正确</td></tr>
+                <tr><td>T5b 每日采集定时器</td><td>T3 / T5a</td><td>collector.js</td><td>18:00/21:30/22:30/23:15 + 次日窗口；cutoff 前 last-write-wins</td></tr>
+                <tr><td>T5c CSV 导入校验</td><td>T5a</td><td>store.js / DETAIL.md</td><td>坏行/重复/乱序有明确错误</td></tr>
+                <tr><td>T6 两融 Provider</td><td>T0</td><td>margin.js</td><td>变化率与公布值一致</td></tr>
+                <tr><td>T7 Client 外壳</td><td>T1</td><td>client.js</td><td>会话视图 tab 出现 ETF 看板（入口已核对源码）</td></tr>
+                <tr><td>T8 图表基础组件</td><td>T7</td><td>client.js</td><td>375px 不溢出</td></tr>
+                <tr><td>T9 板块 A</td><td>T3～T5c / T8</td><td>client.js</td><td>AC-01～AC-07；按 §7.1 标覆盖/降级</td></tr>
+                <tr><td>T10 板块 B</td><td>T3～T8</td><td>client.js</td><td>AC-08～AC-19；按 §7.1 标覆盖/降级</td></tr>
+                <tr><td>T11 状态与可访问性</td><td>T9 / T10</td><td>client.js / locale</td><td>AC-20 / 21</td></tr>
+                <tr><td>T12 测试与安装</td><td>T9～T11</td><td>test/*.mjs</td><td>单测通过；真机走查</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="doc-section" id="sec-summary" aria-labelledby="h-summary">
+          <h2 id="h-summary"><span data-icon="summary" aria-hidden="true"></span>小结</h2>
+          <p>方案把跨域、限速、缓存与错误语义收进一个 Host 代理；把 18 个板块压到一个 <code>conversation.view</code> 视图与一套纯函数派生里。份额历史已定：不接 Tushare，D0 起每日快照 + CSV 回填；历史类板块按 PRD §7.1 的覆盖区间验收，代码不再被数据源阻塞。</p>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

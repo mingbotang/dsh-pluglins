@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汪汪队 ETF 跟踪器 · 静态原型</title>
+<link rel="stylesheet" href="../../../_ui/base.css">
+<style>
+  .table-scroll { max-height: 432px; overflow: auto; }
+  .grid-2-1 { align-items: start; }
+  .align-start { align-items: start; }
+  .donut-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+  .donut-legend { font-size: 12px; min-width: 160px; }
+  .donut-legend li { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
+  .donut-legend i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .top-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed var(--border); font-size: 12px; }
+  .top-list li:last-child { border-bottom: 0; }
+  .top-list .idx { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .top-list .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-list .v { font-variant-numeric: tabular-nums; }
+  .hbar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 64px; gap: 8px; align-items: center; font-size: 12px; margin: 7px 0; }
+  .hbar .track { height: 8px; background: var(--surface-2); border-radius: 999px; position: relative; overflow: hidden; }
+  .hbar .fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+  .hbar .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .tabs { display: flex; gap: 2px; }
+  .tab { padding: 4px 10px; border-radius: var(--radius-sm); border: 0; background: transparent; font-size: 12px; color: var(--muted); cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--accent-weak); color: var(--accent); }
+  .recovery-cell { min-width: 96px; }
+  .recovery-cell .bar { height: 4px; background: var(--surface-2); border-radius: 999px; margin-top: 3px; overflow: hidden; }
+  .recovery-cell .bar i { display: block; height: 4px; background: var(--accent); }
+  .monitor tr.hot-row { background: #fffafa; }
+  .kicker { font-size: 11px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+  .section-gap { margin-top: 28px; }
+  .stack-sm > * + * { margin-top: 10px; }
+  .note-list { font-size: 12px; color: var(--muted); line-height: 1.8; }
+  .note-list b { color: var(--text-2); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="state-bar" role="region" aria-label="原型状态切换">
+  <strong>原型状态</strong>
+  <div class="seg" id="stateSeg">
+    <button type="button" data-state="default" aria-pressed="true">默认</button>
+    <button type="button" data-state="loading" aria-pressed="false">加载</button>
+    <button type="button" data-state="empty" aria-pressed="false">空</button>
+    <button type="button" data-state="error" aria-pressed="false">错误</button>
+  </div>
+  <span class="note">静态演示 · 数据为样例</span>
+</div>
+
+<header class="topbar">
+  <div class="container topbar-inner">
+    <div class="brand">汪汪队 <small>ETF 跟踪器</small></div>
+    <nav class="nav" aria-label="页面导航">
+      <a href="#overview" class="is-active">概览</a>
+      <a href="#shares">份额</a>
+      <a href="#capital">资金</a>
+      <a href="#volume">量能</a>
+      <a href="#monitor">实时</a>
+      <a href="#bias">指标</a>
+      <a href="#margin">杠杆</a>
+    </nav>
+    <div class="topbar-meta">
+      <span><span class="dot"></span>行情 2026-12-11 15:00:05</span>
+      <span class="hide-md">· 已更新</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <section class="page-head" id="overview">
+    <h1>宽基 ETF，国家队动向实时追踪</h1>
+    <p class="lede">以核心 ETF 池的成交、份额变化和市值加权走势寻找资金活动迹象。估算信号不能确认具体买卖账户。</p>
+    <div class="page-meta">
+      <span>数据日期 2026-12-11</span>
+      <span>行情延迟 3 秒</span>
+      <span>份额披露 2026-12-11</span>
+      <span>重点池 34 只</span>
+      <span>原型为数据完整态示意；D0/覆盖不足/估算/缺失态以 PRD §7.1 为准</span>
+    </div>
+  </section>
+
+  <div class="summary-strip" aria-label="重点池汇总">
+    <div class="summary-cell">
+      <div class="summary-label">重点池成交额</div>
+      <div class="summary-value">532.40 亿元</div>
+      <div class="summary-note">较 20 日均额 1.02 倍</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-label">估算净方向</div>
+      <div class="summary-value up">+18.62 亿元</div>
+      <div class="summary-note">份额变化 × 收盘价估算</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-label">涨跌分布</div>
+      <div class="summary-value"><span class="up">21</span> <span class="muted">/</span> <span class="down">13</span></div>
+      <div class="summary-note">上涨 / 下跌</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-label">上证指数</div>
+      <div class="summary-value">3,370.03</div>
+      <div class="summary-note up">+0.42%</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2-1">
+    <section class="card" aria-labelledby="quotesTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="quotesTitle">标的概览</div>
+          <div class="card-sub">34 只重点宽基 ETF · 现价 / 涨跌幅 / 成交量 / 成交额</div>
+        </div>
+        <div class="card-tools"><span class="chip">行情 15:00:05</span></div>
+      </div>
+      <div class="card-body tight">
+        <div class="table-wrap table-scroll">
+          <table aria-label="34 只重点宽基 ETF 行情">
+            <thead>
+              <tr><th>ETF</th><th>跟踪指数</th><th class="num">现价</th><th class="num">涨跌幅</th><th class="num">成交量(万手)</th><th class="num">成交额(亿元)</th><th class="num">行情时间</th></tr>
+            </thead>
+            <tbody id="quoteBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card-foot">行情来自公开接口；无行情时保留上一有效值并标记。涨跌幅相对上一交易日收盘。</div>
+    </section>
+
+    <section class="card" aria-labelledby="heatTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="heatTitle">资金流向热力图</div>
+          <div class="card-sub">重点池当日净流入 / 流出估算 · 亿元</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="heatmap" id="heatmap"></div>
+        <div class="heat-legend"><span>净流出</span><span class="bar"></span><span>净流入</span></div>
+      </div>
+      <div class="card-foot">估算按份额变化 × 收盘价；正红负绿，深浅表示金额相对大小。</div>
+    </section>
+  </div>
+
+  <section class="card section-gap" id="shares" aria-labelledby="shareTitle">
+    <div class="card-head">
+      <div>
+        <div class="card-title" id="shareTitle">汪汪队每日份额变化估算</div>
+        <div class="card-sub">34 只重点宽基 ETF 的每日份额增减 · 亿份 · 正数为净申购，负数为净赎回</div>
+      </div>
+      <div class="card-tools">
+        <div class="seg" role="group" aria-label="份额区间">
+          <button type="button" aria-pressed="false">近3月</button>
+          <button type="button" aria-pressed="true">近6月</button>
+          <button type="button" aria-pressed="false">近1年</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="legend" style="margin-bottom:6px">
+        <span><i style="background:#e03131"></i>净申购</span>
+        <span><i style="background:#0f9d58"></i>净赎回</span>
+        <span><i style="background:#2b5cff"></i>上证指数</span>
+      </div>
+      <div id="shareChart" class="chart" aria-live="polite"></div>
+    </div>
+    <div class="card-foot">重点 ETF 每日场内份额增减求和；份额公布频率与时点因交易所而异，缺少数据的日期不补造。份额变化也可能来自其他机构或个人投资者，本图不能确认国家队实际交易。</div>
+  </section>
+
+  <div class="grid grid-2 align-start" id="redemption">
+    <section class="card" aria-labelledby="redeemTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="redeemTitle">2026年12月11日申赎汇总</div>
+          <div class="card-sub">最近完整披露交易日 · 按份额变化方向分组</div>
+        </div>
+        <div class="card-tools">
+          <div class="seg" role="group" aria-label="汇总口径">
+            <button type="button" aria-pressed="true">份额</button>
+            <button type="button" aria-pressed="false">金额</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <div id="donut" class="chart" style="width:180px;flex:none" aria-label="申赎分布圆环"></div>
+          <ul class="donut-legend" id="donutLegend"></ul>
+        </div>
+        <div class="mt-12 small muted">各 ETF 按份额变化方向归组，圆环和比例仅计算各方向展示的前十只。</div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="topTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="topTitle">净申赎前十 ETF</div>
+          <div class="card-sub">份额变化 · 亿份 / 估算金额 · 亿元</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid grid-2" style="margin-top:0;gap:20px">
+          <div>
+            <div class="kicker up">净申购</div>
+            <ul class="top-list" id="topIn"></ul>
+          </div>
+          <div>
+            <div class="kicker down">净赎回</div>
+            <ul class="top-list" id="topOut"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="card-foot">份额增减反映 ETF 投资者合计净申赎，金额按份额变化 × 当日收盘价估算，不代表特定账户交易；没有价格的 ETF 不计入金额分布。</div>
+    </section>
+  </div>
+
+  <section class="card section-gap" aria-labelledby="dailyTitle">
+    <div class="card-head">
+      <div>
+        <div class="card-title" id="dailyTitle">汪汪队ETF合计份额变化统计</div>
+        <div class="card-sub">最近 20 个交易日 · 金额单位：亿元 · 点击日期行查看逐只 ETF 明细</div>
+      </div>
+      <div class="card-tools"><span class="chip">最近 20 个交易日</span></div>
+    </div>
+    <div class="card-body tight">
+      <div class="table-wrap">
+        <table aria-label="最近交易日份额变化汇总">
+          <thead>
+            <tr><th>日期</th><th class="num">份额变化(亿份)</th><th class="num">买入金额估算</th><th class="num">赎回金额估算</th><th class="num">净申购/赎回</th><th class="num">成交倍量</th><th>变化信号</th><th class="num">上证指数</th></tr>
+          </thead>
+          <tbody id="dailyBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-foot">份额变化 × 收盘价估算申赎金额；倍量对比前 20 日均额，历史缺失成交额按收盘价 × 成交量估算。</div>
+  </section>
+
+  <div class="grid grid-2">
+    <section class="card" aria-labelledby="yearTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="yearTitle">汪汪队 ETF 年度份额与指数对比</div>
+          <div class="card-sub">2023-11-30 — 2026-12-11 · 4 个年度（首尾年度可能未完整）</div>
+        </div>
+        <div class="card-tools">
+          <div class="seg" role="group" aria-label="年度区间">
+            <button type="button" aria-pressed="false">1年</button>
+            <button type="button" aria-pressed="false">2年</button>
+            <button type="button" aria-pressed="false">3年</button>
+            <button type="button" aria-pressed="true">全部</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="yearChart" class="chart"></div>
+        <div class="semantics small muted mt-8">2026-12-11 · 合计 7,672.1 亿份 · 覆盖 34/34 只 · 上证指数 3,370.03 点</div>
+      </div>
+      <div class="card-foot">当前重点观察池份额合计，并非国家队实际持仓；新上市 ETF 从有数据起计入，覆盖只数会变化。</div>
+    </section>
+
+    <section class="card" aria-labelledby="addTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="addTitle">汪汪队加仓指数估算</div>
+          <div class="card-sub">区间首日 = 100 · 高于 100 为估算净增加，低于 100 为估算净减少</div>
+        </div>
+        <div class="card-tools">
+          <div class="seg" role="group" aria-label="加仓指数区间">
+            <button type="button" aria-pressed="false">近3月</button>
+            <button type="button" aria-pressed="true">近6月</button>
+            <button type="button" aria-pressed="false">近1年</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="addChart" class="chart"></div>
+        <div class="semantics small muted mt-8">区间首日 100.0 · 最新 107.8 · 估算净增加 7.8%</div>
+      </div>
+      <div class="card-foot">当日重点池合计份额 ÷ 区间首日合计份额 × 100；非交易日不产生点位，数据未更新日期留空。</div>
+    </section>
+  </div>
+
+  <div class="grid grid-2">
+    <section class="card" aria-labelledby="cumTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="cumTitle">宽基 ETF 累计份额、价格与指数走势</div>
+          <div class="card-sub">中证1000 核心 ETF（5 只）· 左轴份额合计，右轴代表 ETF 价格</div>
+        </div>
+        <div class="card-tools">
+          <label class="small muted"><input type="checkbox" id="indexOverlay"> 叠加指数</label>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="legend" style="margin-bottom:6px">
+          <span><i style="background:#2b5cff"></i>累计份额（左轴，亿份）</span>
+          <span><i id="rightLegend" style="background:#e03131"></i><span id="rightLegendText">代表ETF价格（右轴，元）</span></span>
+        </div>
+        <div id="cumChart" class="chart"></div>
+      </div>
+      <div class="card-foot">两者各自独立坐标（量级不同，不是同一刻度），仅用来对比涨跌形态，不可直接相除。份额公布频率因交易所而异，缺失日期不补造。</div>
+    </section>
+
+    <section class="card" aria-labelledby="netTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="netTitle">重点宽基 ETF 净申赎走到哪了</div>
+          <div class="card-sub">逐日累计重点 ETF 的净申赎估算 · 亿元</div>
+        </div>
+        <div class="card-tools">
+          <div class="seg" role="group" aria-label="净申赎区间">
+            <button type="button" aria-pressed="false">近1年</button>
+            <button type="button" aria-pressed="false">近2年</button>
+            <button type="button" aria-pressed="true">近3年</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="netChart" class="chart"></div>
+        <div class="semantics small muted mt-8">区间累计净申购 486.2 亿元 · 最近 5 个交易日 +32.4 亿元</div>
+      </div>
+      <div class="card-foot">金额按份额变化 × 收盘价逐日累计；缺少份额数据的日期不计入。</div>
+    </section>
+  </div>
+
+  <div class="grid grid-2">
+    <section class="card" aria-labelledby="recoverTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="recoverTitle">份额和规模回升了吗？</div>
+          <div class="card-sub">2026-09-02 低点以来各指数分组恢复情况</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table aria-label="各指数分组份额与市值回升">
+            <thead><tr><th>分组</th><th class="num">份额增量(亿份)</th><th>较峰谷降幅</th><th class="num">市值增量(亿元)</th><th>较峰谷降幅</th></tr></thead>
+            <tbody id="recoverBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card-foot">市值按份额 × 收盘价估算，受申赎和价格共同影响；ETF 份额包含所有投资者，不能据此确定国家队持仓。</div>
+    </section>
+
+    <section class="card" aria-labelledby="costTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="costTitle">国家队持仓成本与盈亏估算</div>
+          <div class="card-sub">本轮（20260701 起，按相同覆盖范围自动识别份额低点）· 覆盖 34/34 只</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table aria-label="分指数成本与浮动盈亏">
+            <thead><tr><th>分指数</th><th class="num">本轮成本(亿元)</th><th class="num">当前市值(亿元)</th><th class="num">浮动盈亏(亿元)</th><th class="num">收益率</th><th class="num">指数同期</th></tr></thead>
+            <tbody id="costBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card-foot">起始日已有底仓不计入；新增净买入按加权平均成本累计；卖出优先核销本轮新增。全市场合力估算，不代表中央汇金或国家队单一账户真实成交。</div>
+    </section>
+  </div>
+
+  <section class="card section-gap" id="capital" aria-labelledby="capitalTitle">
+    <div class="card-head">
+      <div>
+        <div class="card-title" id="capitalTitle">国家队 ETF 资金动向估算</div>
+        <div class="card-sub">核心观察池 34 只 · 金额单位：亿元 · 2025 年报汇金披露为历史口径</div>
+      </div>
+      <div class="card-tools">
+        <div class="seg" role="group" aria-label="资金动向区间">
+          <button type="button" aria-pressed="true">最新日</button>
+          <button type="button" aria-pressed="false">近一周</button>
+          <button type="button" aria-pressed="false">近一月</button>
+          <button type="button" aria-pressed="false">今年以来</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tabs" role="tablist" aria-label="资金动向视图">
+        <button class="tab" role="tab" aria-selected="true" data-tab="index">按跟踪指数汇总</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="etf">逐只核心 ETF</button>
+      </div>
+      <div class="table-wrap mt-8" id="capIndex"></div>
+      <div class="table-wrap mt-8" id="capEtf" hidden></div>
+    </div>
+    <div class="card-foot">区间按日历跨度回溯，交易日数按实际交易记录动态统计；新上市 ETF 从首次披露份额后纳入。ETF 总份额是全市场发行量，不代表国家队当前持有。</div>
+  </section>
+
+  <section class="card section-gap" id="volume" aria-labelledby="volTitle">
+    <div class="card-head">
+      <div>
+        <div class="card-title" id="volTitle">市场量能预估</div>
+        <div class="card-sub">沪深京全部股票 2026-12-11 累计成交额与全天预测</div>
+      </div>
+      <div class="card-tools"><span class="chip">沪 8,518.78 亿 · 深 8,623.35 亿 · 京 106.26 亿</span></div>
+    </div>
+    <div class="card-body">
+      <div class="summary-strip" style="margin:0 0 8px;box-shadow:none;background:var(--surface-2)">
+        <div class="summary-cell"><div class="summary-label">今日累计成交额</div><div class="summary-value">17,248 亿元</div></div>
+        <div class="summary-cell"><div class="summary-label">较上一交易日</div><div class="summary-value up">+461 亿元 (+2.7%)</div></div>
+        <div class="summary-cell"><div class="summary-label">较近 5 日均量</div><div class="summary-value up">+3.9%</div></div>
+        <div class="summary-cell"><div class="summary-label">预测全天量能</div><div class="summary-value">17,248 亿元</div></div>
+      </div>
+      <div class="legend" style="margin-bottom:6px"><span><i style="background:#e03131"></i>放量</span><span><i style="background:#0f9d58"></i>缩量</span></div>
+      <div id="volChart" class="chart"></div>
+    </div>
+    <div class="card-foot">量能 = 上证指数 + 深证综指 + 北交所全部股票成交额，不含基金、债券；预测量能 = 今日累计 ÷ 近 5 个交易日同一时刻成交进度均值。京市全市场暂不可用，按北证 50 成分股代理。</div>
+  </section>
+
+  <div class="grid grid-2">
+    <section class="card" aria-labelledby="hotTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="hotTitle">热门宽基 ETF 实时成交走势</div>
+          <div class="card-sub">10 只热门宽基 · 今日与上一交易日同刻累计成交额 · 亿元</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="legend" style="margin-bottom:6px">
+          <span><i style="background:#e03131"></i>今日</span>
+          <span><i style="background:#86909c"></i>上一交易日同刻</span>
+        </div>
+        <div id="hotChart" class="chart"></div>
+        <div class="semantics small muted mt-8">今日 86.4 亿元 · 上一交易日同刻 79.8 亿元 · 数据时间 15:00</div>
+      </div>
+      <div class="card-foot">曲线为日内累计成交额，不代表资金净流入，也不能确认具体交易账户。</div>
+    </section>
+
+    <section class="card" aria-labelledby="activeTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="activeTitle">主动买卖方向分布</div>
+          <div class="card-sub">按成交内外盘比例估算 · 与份额申赎口径不同</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="activeBars"></div>
+        <div class="small muted mt-8">有效 ETF 28 只；缺少有效成交数据或盘中延迟超两分钟的不计入。</div>
+      </div>
+      <div class="card-foot">主动净买入按成交内外盘比例估算，反映全市场交易方向，与 ETF 份额申赎金额的计算口径不同。</div>
+    </section>
+  </div>
+
+  <section class="card section-gap" id="monitor" aria-labelledby="monitorTitle">
+    <div class="card-head">
+      <div>
+        <div class="card-title" id="monitorTitle">ETF 实时监控</div>
+        <div class="card-sub">同刻倍数对比今日与前 4 个完整交易日同一时刻累计成交额 · 15:00 更新</div>
+      </div>
+      <div class="card-tools"><span class="chip up">2 只放量</span><span class="chip">前 4 日均额</span></div>
+    </div>
+    <div class="card-body tight">
+      <div class="table-wrap">
+        <table aria-label="重点 ETF 实时监控">
+          <thead>
+            <tr><th>名称</th><th>代码</th><th class="num">现价</th><th class="num">涨跌幅</th><th class="num">当日成交额(亿)</th><th class="num">昨日成交额(亿)</th><th class="num">近4日均额(亿)</th><th class="num">同刻倍数</th><th class="num">最强15分钟</th><th class="num">最长放量</th><th class="num">行情时间</th><th>状态</th></tr>
+          </thead>
+          <tbody id="monitorBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-foot">同刻倍数 ≥2 标记为放量；最强 15 分钟 = 今日 15 分钟窗口相对历史同时段均额的最大倍数；历史接口仅提供前 4 日，不是 20 日均值。</div>
+  </section>
+
+  <section class="card section-gap" id="watchlist" aria-labelledby="watchTitle">
+    <div class="card-head">
+      <div>
+        <div class="card-title" id="watchTitle">重点 ETF 行情与份额变化</div>
+        <div class="card-sub">成交额、较 20 日均额倍数、主动净买入与 2025 年报持仓 · 可搜索、可排序</div>
+      </div>
+      <div class="card-tools">
+        <label class="search" aria-label="搜索基金">
+          <span class="muted">⌕</span>
+          <input id="watchSearch" type="search" placeholder="搜索基金 / 代码">
+        </label>
+      </div>
+    </div>
+    <div class="card-body tight">
+      <div class="table-wrap table-scroll" style="max-height:520px">
+        <table aria-label="重点 ETF 行情与份额">
+          <thead>
+            <tr>
+              <th data-key="name">ETF</th><th class="num" data-key="scale">规模(亿元)</th><th class="num" data-key="amt">成交额(亿元)</th><th class="num" data-key="ratio">较20日均</th><th class="num" data-key="active">主动净买入¹</th><th class="num" data-key="chg">涨跌</th><th class="num">近30日成交额</th><th class="num" data-key="hold">汇金持仓(亿份)²</th>
+            </tr>
+          </thead>
+          <tbody id="watchBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-foot">¹ 按成交内外盘比例估算主动买卖方向，不能确认交易账户；成交额变化对比最近两个有数据日期。² 依据 2025 年报披露，为历史标签。</div>
+  </section>
+
+  <div class="grid grid-2">
+    <section class="card" aria-labelledby="biasTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="biasTitle">60 日乖离率</div>
+          <div class="card-sub">未复权收盘价相对 60 日均线的偏离 · 最新 2026-12-11</div>
+        </div>
+        <div class="card-tools">
+          <div class="seg" role="group" aria-label="乖离率区间">
+            <button type="button" aria-pressed="false">1个月</button>
+            <button type="button" aria-pressed="false">3个月</button>
+            <button type="button" aria-pressed="true">6个月</button>
+            <button type="button" aria-pressed="false">1年</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="legend" style="margin-bottom:6px">
+          <span><i style="background:#e03131"></i>创业板ETF易方达</span>
+          <span><i style="background:#2b5cff"></i>沪深300ETF华泰柏瑞</span>
+          <span><i style="background:#0f9d58"></i>中证1000ETF南方</span>
+        </div>
+        <div id="biasChart" class="chart"></div>
+        <div class="semantics small muted mt-8">5 个同日有数据的对象中，5 个低于均线；创业板ETF易方达乖离率最低，为 -13.40%。</div>
+      </div>
+      <div class="card-foot">乖离率 =（收盘价 ÷ 近 60 个交易日均价 − 1）× 100%。不同指数波动幅度不同，没有通用买卖阈值。</div>
+    </section>
+
+    <section class="card" id="margin" aria-labelledby="marginTitle">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="marginTitle">融资融券变化</div>
+          <div class="card-sub">较 20 个交易日前余额变化率 · 最新 2026-12-10</div>
+        </div>
+        <div class="card-tools">
+          <div class="seg" role="group" aria-label="融资融券区间">
+            <button type="button" aria-pressed="false">1个月</button>
+            <button type="button" aria-pressed="false">3个月</button>
+            <button type="button" aria-pressed="true">6个月</button>
+            <button type="button" aria-pressed="false">1年</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="legend" style="margin-bottom:6px">
+          <span><i style="background:#2b5cff"></i>融资余额变化</span>
+          <span><i style="background:#e03131"></i>融券余额变化</span>
+        </div>
+        <div id="marginChart" class="chart"></div>
+        <div class="semantics small muted mt-8">融资余额较 20 个交易日前减少 -2.98%；融券余额增加 +4.01%。融资存量下降，市场杠杆资金规模有所收缩。</div>
+      </div>
+      <div class="card-foot">融资或融券余额的变化只是市场线索，不能单独判断涨跌方向或交易者身份；融券余额还受证券价格影响。</div>
+    </section>
+  </div>
+
+  <footer class="footer">
+    估值与份额均为公开数据推算，不能识别实际交易账户，不构成投资建议。数据为静态原型样例，用于评审布局与状态。
+  </footer>
+</main>
+
+<script>
+  "use strict";
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const fmt = (n, d = 2) => n.toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const signed = (n, d = 2) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n), d);
+  const pct = (n, d = 2) => (n > 0 ? "+" : "") + fmt(n, d) + "%";
+  const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  // ---------- 数据（静态样例） ----------
+  const ETFS = [
+    ["上证50ETF华夏", "510050", "上证50", 2.786, 0.32, 45.2, 12.84, 3.62],
+    ["上证50ETF易方达", "510100", "上证50", 1.523, 0.26, 12.6, 3.42, 1.18],
+    ["科创50ETF易方达", "588080", "科创50", 0.987, 1.12, 88.4, 21.36, 6.84],
+    ["科创50ETF工银", "588050", "科创50", 1.021, 1.08, 61.2, 14.82, 3.16],
+    ["科创50ETF华夏", "588000", "科创50", 1.043, 1.15, 96.8, 24.18, 8.24],
+    ["创业板ETF易方达", "159915", "创业板指", 1.876, 1.42, 102.4, 38.62, 12.48],
+    ["创业板ETF广发", "159952", "创业板指", 1.512, 1.38, 46.8, 15.24, 4.92],
+    ["创业板ETF天弘", "159977", "创业板指", 2.104, 1.40, 28.6, 9.86, 2.14],
+    ["沪深300ETF华泰柏瑞", "510300", "沪深300", 4.512, 0.58, 118.6, 52.84, 9.62],
+    ["沪深300ETF易方达", "510310", "沪深300", 2.361, 0.55, 64.2, 26.48, 4.18],
+    ["沪深300ETF华夏", "510330", "沪深300", 4.428, 0.61, 58.4, 24.92, 3.86],
+    ["沪深300ETF嘉实", "159919", "沪深300", 4.365, 0.57, 42.6, 18.64, 2.74],
+    ["沪深300ETF天弘", "515330", "沪深300", 1.286, 0.54, 18.2, 6.48, 0.92],
+    ["中证500ETF南方", "510500", "中证500", 7.942, 0.83, 52.4, 31.62, 2.48],
+    ["中证500ETF嘉实", "159922", "中证500", 6.781, 0.80, 26.8, 12.84, 1.16],
+    ["中证500ETF华夏", "512500", "中证500", 5.914, 0.79, 21.6, 9.42, 0.84],
+    ["中证A500ETF国泰", "159338", "中证A500", 1.041, 0.66, 48.2, 12.48, -1.24],
+    ["A500ETF嘉实", "159351", "中证A500", 1.036, 0.63, 32.6, 8.24, -0.86],
+    ["A500ETF南方", "159352", "中证A500", 1.039, 0.65, 28.4, 7.62, -0.72],
+    ["A500ETF易方达", "159361", "中证A500", 1.044, 0.67, 24.8, 6.84, -0.64],
+    ["A500ETF华夏", "512050", "中证A500", 1.028, 0.62, 22.6, 5.92, -0.58],
+    ["A500ETF富国", "563220", "中证A500", 1.032, 0.64, 18.4, 4.86, -0.48],
+    ["A500ETF华泰柏瑞", "563360", "中证A500", 1.035, 0.63, 16.2, 4.42, -0.42],
+    ["A500ETF广发", "563800", "中证A500", 1.030, 0.61, 14.6, 3.98, -0.36],
+    ["中证1000ETF易方达", "159633", "中证1000", 2.312, 0.91, 56.2, 16.84, -2.62],
+    ["中证1000ETF南方", "512100", "中证1000", 2.845, 0.95, 72.6, 22.46, -3.84],
+    ["中证1000ETF富国", "159629", "中证1000", 2.276, 0.90, 34.8, 10.12, -1.42],
+    ["中证1000ETF华夏", "159845", "中证1000", 2.918, 0.93, 28.2, 8.64, -1.18],
+    ["中证1000ETF广发", "560010", "中证1000", 2.104, 0.88, 18.6, 5.42, -0.86],
+    ["上证180ETF华安", "510180", "上证180", 4.052, 0.41, 9.8, 4.26, 0.64],
+    ["金融ETF国泰", "510230", "上证180金融", 1.264, 0.18, 6.4, 1.82, 0.24],
+    ["深证100ETF易方达", "159901", "深证100", 4.783, 0.72, 14.2, 6.84, 1.02],
+    ["中证800ETF汇添富", "515800", "中证800", 1.118, 0.49, 8.6, 3.24, 0.38],
+    ["MSCI中国A50ETF汇添富", "560050", "MSCI中国A50", 1.062, 0.35, 7.2, 2.68, 0.26]
+  ];
+
+  function tradingDays(n) {
+    const out = [];
+    const d = new Date("2026-12-11T00:00:00");
+    while (out.length < n) {
+      const w = d.getDay();
+      if (w !== 0 && w !== 6) {
+        out.unshift(`${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+      }
+      d.setDate(d.getDate() - 1);
+    }
+    return out;
+  }
+
+  const DAYS = tradingDays(66);
+  const rnd = (i) => { const x = Math.sin(i * 12.9898 + 4.1414) * 43758.5453; return x - Math.floor(x); };
+
+  const SHARE_VALS = DAYS.map((_, i) => Math.round(Math.sin(i / 3.1) * 34 + Math.cos(i / 6.4) * 18 + (rnd(i) - .5) * 26 + 4));
+  const INDEX_VALS = DAYS.map((_, i) => 3120 + i * 3.7 + Math.sin(i / 5.2) * 22);
+  const CUM_SHARES = DAYS.map((_, i) => 300 + i * 0.86 + Math.sin(i / 7) * 1.4);
+  const CUM_PRICE = DAYS.map((_, i) => 2.70 + i * 0.0029 + Math.sin(i / 8) * 0.018);
+  const CUM_INDEX = DAYS.map((_, i) => 6450 + i * 8.6 + Math.sin(i / 9) * 36);
+  const NETFLOW = (() => { let acc = -80; return DAYS.map((_, i) => { acc += SHARE_VALS[i] * 0.42 + Math.sin(i / 4) * 6; return acc; }); })();
+  const ADD_VALS = (() => { let v = 100; return DAYS.slice(-40).map((_, i) => { v += (SHARE_VALS[i + 26] || 0) / 90; return v; }); })();
+  const BIAS_A = DAYS.map((_, i) => -13.4 + Math.sin(i / 6) * 2.2 + (rnd(i + 3) - .5) * 1.4);
+  const BIAS_B = DAYS.map((_, i) => -6.2 + Math.sin(i / 7 + 1) * 1.6 + (rnd(i + 5) - .5) * 1.0);
+  const BIAS_C = DAYS.map((_, i) => -4.8 + Math.sin(i / 8 + 2) * 1.4 + (rnd(i + 7) - .5) * 0.9);
+  const MARGIN_A = DAYS.slice(-40).map((_, i) => -2.98 + Math.sin(i / 5) * 1.6 + (rnd(i + 9) - .5) * 0.7);
+  const MARGIN_B = DAYS.slice(-40).map((_, i) => 4.01 + Math.sin(i / 6 + 1.2) * 2.1 + (rnd(i + 11) - .5) * 0.9);
+  const HOT_TODAY = Array.from({ length: 50 }, (_, i) => (i / 49) ** 0.96 * 86.4 + (rnd(i) - .5) * 1.2);
+  const HOT_PREV = Array.from({ length: 50 }, (_, i) => (i / 49) ** 0.96 * 79.8 + (rnd(i + 20) - .5) * 1.0);
+  const VOL_PRED = Array.from({ length: 50 }, (_, i) => 4100 + (i / 49) ** 0.88 * 13148);
+
+  function sessionLabels() {
+    const mk = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    const out = [];
+    for (let i = 0; i <= 24; i++) out.push(mk(570 + i * 5));
+    for (let i = 0; i <= 24; i++) out.push(mk(780 + i * 5));
+    return out;
+  }
+
+  // ---------- 图表 ----------
+  function drawChart(el, cfg) {
+    const W = 820, H = cfg.height || 220, P = { t: 12, r: cfg.series.some(s => s.axis === "right") ? 52 : 16, b: 26, l: 46 };
+    const iw = W - P.l - P.r, ih = H - P.t - P.b;
+    const n = cfg.labels.length;
+    const leftVals = cfg.series.filter(s => s.axis !== "right").flatMap(s => s.values);
+    const rightVals = cfg.series.filter(s => s.axis === "right").flatMap(s => s.values);
+    const includeZero = cfg.includeZero !== false;
+    const ext = (vals) => {
+      let min = Math.min(...vals), max = Math.max(...vals);
+      if (includeZero) {
+        if (min > 0) min = 0;
+        if (max < 0) max = 0;
+      }
+      if (min === max) { min -= 1; max += 1; }
+      const pad = (max - min) * 0.08;
+      return [min - pad, max + pad];
+    };
+    const [lmin, lmax] = ext(leftVals);
+    const [rmin, rmax] = rightVals.length ? ext(rightVals) : [0, 1];
+    const x = (i) => P.l + (i + 0.5) * iw / n;
+    const yL = (v) => P.t + ih - (v - lmin) / (lmax - lmin) * ih;
+    const yR = (v) => P.t + ih - (v - rmin) / (rmax - rmin) * ih;
+    const y = (s, v) => (s.axis === "right" ? yR(v) : yL(v));
+    const barCount = cfg.series.filter(s => s.type === "bar").length || 1;
+    const bw = Math.max(1.2, iw / n * (barCount > 1 ? 0.42 : 0.62));
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cfg.aria || "数据图表"}">`;
+    for (let k = 0; k <= 4; k++) {
+      const yy = P.t + ih * k / 4;
+      const lv = lmax - (lmax - lmin) * k / 4;
+      svg += `<line class="grid-line" x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}"></line>`;
+      svg += `<text x="${P.l - 6}" y="${yy + 3}" text-anchor="end">${cfg.leftFmt ? cfg.leftFmt(lv) : fmt(lv, 0)}</text>`;
+      if (rightVals.length) {
+        const rv = rmax - (rmax - rmin) * k / 4;
+        svg += `<text x="${W - P.r + 6}" y="${yy + 3}" text-anchor="start">${cfg.rightFmt ? cfg.rightFmt(rv) : fmt(rv, 0)}</text>`;
+      }
+    }
+    if (lmin < 0 && lmax > 0) svg += `<line class="zero-line" x1="${P.l}" y1="${yL(0)}" x2="${W - P.r}" y2="${yL(0)}"></line>`;
+    const step = Math.max(1, Math.ceil(n / 8));
+    let lastLabel = -1e9;
+    cfg.labels.forEach((lb, i) => {
+      const isLast = i === n - 1;
+      const tooCloseToEnd = !isLast && (n - 1 - i) < step * 0.7;
+      if ((isLast || (i % step === 0 && (i - lastLabel) >= step * 0.6)) && !tooCloseToEnd) {
+        svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${lb}</text>`;
+        lastLabel = i;
+      }
+    });
+    cfg.series.forEach((s) => {
+      if (s.type === "bar") {
+        s.values.forEach((v, i) => {
+          const base = Math.min(yL(0), yL(v)), h = Math.abs(yL(v) - yL(0));
+          const fill = s.diverging ? (v >= 0 ? "#e03131" : "#0f9d58") : s.color;
+          svg += `<rect class="series-bar" x="${x(i) - bw / 2}" y="${base}" width="${bw}" height="${Math.max(0.8, h)}" rx="1" fill="${fill}"><title>${cfg.labels[i]} · ${s.name}：${fmt(v, cfg.decimals ?? 1)}</title></rect>`;
+        });
+      } else {
+        const pts = s.values.map((v, i) => `${x(i)},${y(s, v)}`).join(" ");
+        svg += `<polyline class="series-line" points="${pts}" stroke="${s.color}"></polyline>`;
+        s.values.forEach((v, i) => {
+          if (n <= 12 || i % step === 0) {
+            svg += `<circle cx="${x(i)}" cy="${y(s, v)}" r="1.6" fill="${s.color}"><title>${cfg.labels[i]} · ${s.name}：${fmt(v, cfg.decimals ?? 2)}</title></circle>`;
+          }
+        });
+      }
+    });
+    svg += "</svg>";
+    el.innerHTML = svg;
+  }
+
+  function sparkline(values, color) {
+    const W = 72, H = 20, min = Math.min(...values), max = Math.max(...values);
+    const span = max - min || 1;
+    const pts = values.map((v, i) => `${(i / (values.length - 1)) * W},${H - 2 - (v - min) / span * (H - 4)}`).join(" ");
+    return `<span class="sparkline"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" stroke="${color}"></polyline></svg></span>`;
+  }
+
+  function drawDonut(el, items) {
+    const size = 180, r = 62, C = 2 * Math.PI * r;
+    const total = items.reduce((s, it) => s + Math.abs(it.v), 0) || 1;
+    let offset = 0, svg = `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="申赎分布圆环">`;
+    svg += `<circle cx="90" cy="90" r="${r}" fill="none" stroke="#f0f1f3" stroke-width="22"></circle>`;
+    items.forEach((it) => {
+      const len = Math.abs(it.v) / total * C;
+      svg += `<circle cx="90" cy="90" r="${r}" fill="none" stroke="${it.c}" stroke-width="22" stroke-dasharray="${len - 2} ${C - len + 2}" stroke-dashoffset="${-offset}" transform="rotate(-90 90 90)"><title>${it.n}：${fmt(it.v, 1)} 亿份</title></circle>`;
+      offset += len;
+    });
+    svg += `<text x="90" y="86" text-anchor="middle" font-size="18" font-weight="650" fill="#1d2129">${fmt(total, 0)}</text>`;
+    svg += `<text x="90" y="104" text-anchor="middle" font-size="11" fill="#86909c">亿份 · 前十合计</text>`;
+    svg += "</svg>";
+    el.innerHTML = svg;
+  }
+
+  // ---------- 渲染 ----------
+  function renderQuotes() {
+    $("#quoteBody").innerHTML = ETFS.map(([n, code, idx, p, chg, vol, amt]) => {
+      const cls = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
+      return `<tr>
+        <td><div>${n}</div><div class="small muted mono">${code}</div></td>
+        <td class="muted">${idx}</td>
+        <td class="num">${fmt(p, 3)}</td>
+        <td class="num ${cls}">${pct(chg)}</td>
+        <td class="num">${fmt(vol, 1)}</td>
+        <td class="num">${fmt(amt, 2)}</td>
+        <td class="num muted">15:00:05</td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderHeatmap() {
+    const flows = ETFS.map(e => e[7]);
+    const maxAbs = Math.max(...flows.map(Math.abs));
+    $("#heatmap").innerHTML = ETFS.map(([n, , , , , , , flow]) => {
+      const a = 0.12 + Math.abs(flow) / maxAbs * 0.82;
+      const bg = flow >= 0 ? `rgba(224,49,49,${a})` : `rgba(15,157,88,${a})`;
+      const color = a > 0.45 ? "#fff" : "var(--text)";
+      return `<div class="heat-cell" style="background:${bg};color:${color}" title="${n}：${signed(flow)} 亿元">
+        <span class="name">${n.replace("ETF", "")}</span><span class="val">${signed(flow)}</span>
+      </div>`;
+    }).join("");
+  }
+
+  function renderShareChart() {
+    const el = $("#shareChart");
+    const state = el.dataset.state || "default";
+    if (state === "loading") {
+      el.innerHTML = `<div class="skeleton skeleton-chart" aria-busy="true"></div><div class="skeleton skeleton-row" style="width:70%"></div>`;
+      return;
+    }
+    if (state === "empty") {
+      el.innerHTML = `<div class="state"><div class="state-title">当日无份额披露数据，缺失日期不补造。</div><div class="small muted">下一披露时点：交易日 18:00 后</div></div>`;
+      return;
+    }
+    if (state === "error") {
+      el.innerHTML = `<div class="state error"><div class="state-title">行情接口请求失败。</div><button class="btn" type="button" id="retryBtn">重试</button></div>`;
+      $("#retryBtn").addEventListener("click", () => {
+        el.dataset.state = "loading"; renderShareChart();
+        setTimeout(() => { el.dataset.state = "default"; renderShareChart(); }, 700);
+      });
+      return;
+    }
+    drawChart(el, {
+      height: 230,
+      labels: DAYS,
+      leftFmt: (v) => fmt(v, 0),
+      rightFmt: (v) => fmt(v, 0),
+      series: [
+        { name: "份额净变化", type: "bar", values: SHARE_VALS, color: "rgba(224,49,49,.85)", diverging: true },
+        { name: "上证指数", type: "line", values: INDEX_VALS, color: "#2b5cff", axis: "right" }
+      ],
+      aria: "每日份额变化柱状图与上证指数曲线",
+      decimals: 1
+    });
+  }
+
+  const TOP_IN = [
+    ["中证500ETF南方", 28.4, 22.56], ["科创50ETF华夏", 21.6, 22.53], ["创业板ETF易方达", 18.2, 34.14],
+    ["沪深300ETF华泰柏瑞", 15.8, 71.29], ["中证1000ETF南方", 12.4, 35.28], ["中证A500ETF国泰", 9.8, 10.20],
+    ["科创50ETF易方达", 8.6, 8.49], ["沪深300ETF易方达", 7.2, 17.00], ["上证50ETF华夏", 5.4, 15.04],
+    ["创业板ETF广发", 4.2, 6.35]
+  ];
+  const TOP_OUT = [
+    ["中证A500ETF富国", -6.8, -7.02], ["金融ETF国泰", -4.2, -5.31], ["上证50ETF易方达", -3.6, -5.48],
+    ["沪深300ETF天弘", -2.8, -3.60], ["中证1000ETF富国", -2.4, -5.46], ["A500ETF广发", -2.1, -2.16],
+    ["深证100ETF易方达", -1.8, -8.61], ["中证800ETF汇添富", -1.2, -1.34], ["A500ETF南方", -0.9, -0.94],
+    ["MSCI中国A50ETF汇添富", -0.6, -0.64]
+  ];
+
+  function renderDonut() {
+    const palette = ["#e03131", "#f06b6b", "#f59e9e", "#c92a2a", "#f7b1b1", "#e8590c", "#ffa94d", "#d9480f", "#ffc9c9", "#a61e1e"];
+    const items = TOP_IN.map(([n, v], i) => ({ n, v, c: palette[i] }));
+    drawDonut($("#donut"), items);
+    $("#donutLegend").innerHTML = items.map(it => `<li><i style="background:${it.c}"></i><span class="flex between" style="flex:1"><span>${it.n}</span><span class="mono">${fmt(it.v, 1)}</span></span></li>`).join("");
+    const row = ([n, v, amt], i) => `<li><span class="idx">${i + 1}</span><span class="nm" title="${n}">${n}</span><span class="v ${v >= 0 ? "up" : "down"}">${signed(v, 1)} 亿份 <span class="muted">/ ${signed(amt, 2)} 亿</span></span></li>`;
+    $("#topIn").innerHTML = TOP_IN.map(row).join("");
+    $("#topOut").innerHTML = TOP_OUT.map(row).join("");
+  }
+
+  const DAILY = [
+    ["12-11", -12.4, 38.2, 50.6, -12.4, 1.18, "净赎回", 3370.03],
+    ["12-10", 18.6, 60.1, 41.5, 18.6, 1.32, "净申购", 3355.90],
+    ["12-09", 6.2, 44.8, 38.6, 6.2, 0.96, "净申购", 3348.12],
+    ["12-08", -8.8, 36.4, 45.2, -8.8, 0.88, "净赎回", 3352.60],
+    ["12-05", 24.4, 66.2, 41.8, 24.4, 1.41, "净申购", 3346.28],
+    ["12-04", 11.8, 52.6, 40.8, 11.8, 1.12, "净申购", 3338.44],
+    ["12-03", -21.6, 30.8, 52.4, -21.6, 0.82, "净赎回", 3328.16],
+    ["12-02", 32.2, 74.6, 42.4, 32.2, 1.56, "净申购", 3341.72],
+    ["12-01", 14.2, 55.4, 41.2, 14.2, 1.22, "净申购", 3328.64],
+    ["11-28", -6.4, 40.2, 46.6, -6.4, 0.94, "净赎回", 3319.88],
+    ["11-27", 9.6, 48.8, 39.2, 9.6, 1.06, "净申购", 3326.42],
+    ["11-26", -14.8, 34.6, 49.4, -14.8, 0.86, "净赎回", 3316.20],
+    ["11-25", 21.4, 62.8, 41.4, 21.4, 1.34, "净申购", 3331.06],
+    ["11-24", 4.8, 42.6, 37.8, 4.8, 0.98, "净申购", 3324.58],
+    ["11-21", -18.2, 32.4, 50.6, -18.2, 0.78, "净赎回", 3312.74],
+    ["11-20", 12.6, 50.2, 37.6, 12.6, 1.14, "净申购", 3326.88],
+    ["11-19", 7.4, 45.6, 38.2, 7.4, 1.02, "净申购", 3320.36],
+    ["11-18", -9.2, 37.8, 47.0, -9.2, 0.90, "净赎回", 3314.12],
+    ["11-17", 16.8, 56.4, 39.6, 16.8, 1.26, "净申购", 3328.94],
+    ["11-14", 2.6, 41.2, 38.6, 2.6, 0.95, "净申购", 3319.48]
+  ];
+
+  function renderDaily() {
+    const body = $("#dailyBody");
+    body.innerHTML = DAILY.map(([d, chg, buy, sell, net, mult, sig, sse], i) => {
+      const cls = net >= 0 ? "up" : "down";
+      return `<tr class="daily-row" data-i="${i}" style="cursor:pointer">
+        <td>${d}</td><td class="num ${cls}">${signed(chg, 1)}</td><td class="num">${fmt(buy, 1)}</td><td class="num">${fmt(sell, 1)}</td>
+        <td class="num ${cls}">${signed(net, 1)}</td><td class="num">${fmt(mult, 2)}</td>
+        <td><span class="chip ${net >= 0 ? "up" : "down"}">${sig}</span></td><td class="num">${fmt(sse, 2)}</td>
+      </tr>`;
+    }).join("");
+    body.addEventListener("click", (e) => {
+      const tr = e.target.closest(".daily-row");
+      if (!tr) return;
+      const next = tr.nextElementSibling;
+      if (next && next.classList.contains("row-expand")) { next.remove(); return; }
+      $$(".row-expand").forEach(r => r.remove());
+      const detail = DAILY_DETAILS[Number(tr.dataset.i)] || [];
+      const html = `<tr class="row-expand"><td colspan="8">
+        <div class="small muted" style="margin:2px 0 6px">逐只 ETF（前 3 只）· 份额变化 / 估算金额</div>
+        <table><tbody>${detail.map(([n, v, m]) => `<tr><td>${n}</td><td class="num ${v >= 0 ? "up" : "down"}">${signed(v, 2)} 亿份</td><td class="num">${signed(m, 2)} 亿元</td></tr>`).join("")}</tbody></table>
+      </td></tr>`;
+      tr.insertAdjacentHTML("afterend", html);
+    });
+  }
+  const DAILY_DETAILS = DAILY.map((_, i) => [
+    [ETFS[i % 34][0], 6.4 - i * 0.8, 17.8 - i * 2.2],
+    [ETFS[(i + 5) % 34][0], -3.2 + i * 0.4, -8.9 + i * 1.1],
+    [ETFS[(i + 9) % 34][0], 2.8 - i * 0.2, 7.8 - i * 0.6]
+  ]);
+
+  function renderYearChart() {
+    drawChart($("#yearChart"), {
+      height: 210, labels: ["2023", "2024", "2025", "2026"],
+      leftFmt: (v) => fmt(v, 0), rightFmt: (v) => fmt(v, 0),
+      series: [
+        { name: "年末份额合计", type: "bar", values: [5230.4, 6108.2, 7012.6, 7672.1], color: "rgba(43,92,255,.82)" },
+        { name: "上证指数", type: "line", values: [3200, 3350, 3368, 3370.03], color: "#e03131", axis: "right" }
+      ],
+      aria: "年度份额柱状图与上证指数"
+    });
+  }
+
+  function renderAddChart() {
+    drawChart($("#addChart"), {
+      height: 210, labels: DAYS.slice(-40),
+      includeZero: false,
+      leftFmt: (v) => fmt(v, 0),
+      series: [{ name: "加仓指数", type: "line", values: ADD_VALS, color: "#2b5cff" }],
+      aria: "加仓指数归一化曲线"
+    });
+  }
+
+  function renderCumChart(overlay) {
+    const right = overlay
+      ? { name: "中证1000指数", type: "line", values: CUM_INDEX, color: "#e8590c", axis: "right" }
+      : { name: "代表ETF价格", type: "line", values: CUM_PRICE, color: "#e03131", axis: "right" };
+    drawChart($("#cumChart"), {
+      height: 214, labels: DAYS,
+      includeZero: false,
+      leftFmt: (v) => fmt(v, 0), rightFmt: (v) => fmt(v, overlay ? 0 : 2),
+      series: [
+        { name: "累计份额", type: "line", values: CUM_SHARES, color: "#2b5cff" },
+        right
+      ],
+      aria: "累计份额与价格双轴走势"
+    });
+    $("#rightLegendText").textContent = overlay ? "官方指数（右轴，点）" : "代表ETF价格（右轴，元）";
+    $("#rightLegend").style.background = overlay ? "#e8590c" : "#e03131";
+  }
+
+  function renderNetChart() {
+    drawChart($("#netChart"), {
+      height: 214, labels: DAYS,
+      leftFmt: (v) => fmt(v, 0),
+      series: [{ name: "累计净申赎", type: "line", values: NETFLOW, color: "#2b5cff" }],
+      aria: "累计净申赎曲线"
+    });
+  }
+
+  function renderRecovery() {
+    const rows = [
+      ["上证50", 186.20, 35.8, 523.46, 31.5],
+      ["沪深300", 142.60, 28.4, 401.28, 26.7],
+      ["中证500", 96.40, 24.1, 248.62, 22.9],
+      ["中证A500", 88.20, 19.6, 201.44, 18.2],
+      ["中证1000", 64.80, 16.8, 152.36, 15.4],
+      ["科创50", 42.20, 12.5, 98.42, 11.8],
+      ["创业板", 38.60, 10.9, 86.24, 10.2]
+    ];
+    $("#recoverBody").innerHTML = rows.map(([n, sv, sp, mv, mp]) => `<tr>
+      <td>${n}</td>
+      <td class="num up">+${fmt(sv, 2)}</td>
+      <td class="recovery-cell"><span class="num">${fmt(sp, 1)}%</span><div class="bar"><i style="width:${sp}%"></i></div></td>
+      <td class="num up">+${fmt(mv, 2)}</td>
+      <td class="recovery-cell"><span class="num">${fmt(mp, 1)}%</span><div class="bar"><i style="width:${mp}%"></i></div></td>
+    </tr>`).join("");
+  }
+
+  function renderCost() {
+    const rows = [
+      ["上证50", 128.4, 141.2, 12.8, 9.97, 4.2],
+      ["沪深300", 214.6, 231.8, 17.2, 8.01, 3.6],
+      ["中证500", 96.2, 101.4, 5.2, 5.41, 2.8],
+      ["中证A500", 88.4, 92.6, 4.2, 4.75, 2.1],
+      ["中证1000", 62.8, 64.2, 1.4, 2.23, 1.4],
+      ["科创50", 74.6, 81.2, 6.6, 8.85, 3.1],
+      ["创业板", 58.2, 62.8, 4.6, 7.90, 2.4]
+    ];
+    $("#costBody").innerHTML = rows.map(([n, c, m, p, r, idx]) => `<tr>
+      <td>${n}</td><td class="num">${fmt(c, 2)}</td><td class="num">${fmt(m, 2)}</td>
+      <td class="num ${p >= 0 ? "up" : "down"}">${signed(p, 2)}</td>
+      <td class="num ${p >= 0 ? "up" : "down"}">${pct(r)}</td><td class="num ${idx >= 0 ? "up" : "down"}">${pct(idx)}</td>
+    </tr>`).join("");
+  }
+
+  const CAP_INDEX = [
+    ["上证50", 2, 486.2, 210.4, 3.6, 8.2, 16.4, 42.6],
+    ["科创50", 3, 312.8, 148.6, -1.2, 4.6, 12.8, 28.4],
+    ["创业板", 3, 268.4, 96.2, -0.8, 3.2, 9.6, 21.8],
+    ["沪深300", 5, 612.6, 302.8, 5.4, 12.6, 24.2, 58.4],
+    ["中证500", 3, 248.2, 88.4, 2.8, 6.4, 10.8, 26.2],
+    ["中证A500", 8, 386.4, 42.6, -2.4, 8.8, 14.6, 32.8],
+    ["中证1000", 5, 246.8, 64.2, 1.6, 5.2, 8.4, 18.6]
+  ];
+  function renderCapital() {
+    const table = (rows) => `<table><thead><tr><th>指数品种</th><th class="num">ETF数</th><th class="num">ETF总份额(亿份)</th><th class="num">2025年报汇金披露(亿份)</th><th class="num">最新日</th><th class="num">近一周</th><th class="num">近一月</th><th class="num">今年以来</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${fmt(r[2], 1)}</td><td class="num">${fmt(r[3], 1)}</td><td class="num ${r[4] >= 0 ? "up" : "down"}">${signed(r[4], 2)}</td><td class="num ${r[5] >= 0 ? "up" : "down"}">${signed(r[5], 2)}</td><td class="num ${r[6] >= 0 ? "up" : "down"}">${signed(r[6], 2)}</td><td class="num ${r[7] >= 0 ? "up" : "down"}">${signed(r[7], 2)}</td></tr>`).join("")}</tbody></table>`;
+    $("#capIndex").innerHTML = table(CAP_INDEX);
+    const etfRows = ETFS.slice(8, 20).map((e, i) => [e[0], e[2], 120 + i * 18, 40 + i * 6, (i % 3 - 1) * 1.8, (i % 4 - 1) * 4.2, (i % 5 - 1) * 6.4, (i % 6 - 1) * 9.8]);
+    $("#capEtf").innerHTML = table(etfRows);
+    $$(".tab").forEach(btn => btn.addEventListener("click", () => {
+      $$(".tab").forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+      $("#capIndex").hidden = btn.dataset.tab !== "index";
+      $("#capEtf").hidden = btn.dataset.tab !== "etf";
+    }));
+  }
+
+  function renderVolume() {
+    drawChart($("#volChart"), {
+      height: 220, labels: sessionLabels(),
+      includeZero: false,
+      leftFmt: (v) => fmt(v / 1000, 1) + "k",
+      series: [{ name: "预测量能", type: "line", values: VOL_PRED, color: "#e03131" }],
+      aria: "全市场分时预测量能"
+    });
+  }
+
+  function renderHotChart() {
+    drawChart($("#hotChart"), {
+      height: 210, labels: sessionLabels(),
+      leftFmt: (v) => fmt(v, 0),
+      series: [
+        { name: "今日", type: "line", values: HOT_TODAY, color: "#e03131" },
+        { name: "上一交易日同刻", type: "line", values: HOT_PREV, color: "#86909c" }
+      ],
+      aria: "热门宽基 ETF 今日与上一交易日累计成交额"
+    });
+  }
+
+  const MONITOR = [
+    ["沪深300ETF华泰柏瑞", "510300", 4.512, 0.58, 52.84, 48.62, 41.28, 2.41, 3.12, 46, "15:00", "放量"],
+    ["创业板ETF易方达", "159915", 1.876, 1.42, 38.62, 31.24, 27.18, 2.16, 2.64, 38, "15:00", "放量"],
+    ["科创50ETF华夏", "588000", 1.043, 1.15, 24.18, 21.86, 18.42, 1.62, 1.84, 12, "15:00", "正常"],
+    ["科创50ETF易方达", "588080", 0.987, 1.12, 21.36, 19.24, 16.82, 1.48, 1.66, 0, "15:00", "正常"],
+    ["沪深300ETF华夏", "510330", 4.428, 0.61, 24.92, 22.64, 20.16, 1.38, 1.52, 0, "15:00", "正常"],
+    ["沪深300ETF嘉实", "159919", 4.365, 0.57, 18.64, 17.82, 16.24, 1.26, 1.38, 0, "15:00", "正常"],
+    ["上证50ETF华夏", "510050", 2.786, 0.32, 12.84, 12.46, 11.62, 1.12, 1.24, 0, "15:00", "正常"],
+    ["中证500ETF南方", "510500", 7.942, 0.83, 31.62, 30.18, 28.64, 1.08, 1.18, 0, "15:00", "正常"],
+    ["中证1000ETF南方", "512100", 2.845, 0.95, 22.46, 22.82, 21.18, 0.96, 1.02, 0, "15:00", "正常"],
+    ["沪深300ETF易方达", "510310", 2.361, 0.55, 26.48, 26.92, 24.82, 0.92, 0.98, 0, "15:00", "正常"]
+  ];
+  function renderMonitor() {
+    $("#monitorBody").innerHTML = MONITOR.map(([n, code, p, chg, amt, prev, avg, ratio, best, longest, t, st]) => `<tr class="${ratio >= 2 ? "hot-row" : ""}">
+      <td>${n}</td><td class="mono muted">${code}</td><td class="num">${fmt(p, 3)}</td>
+      <td class="num ${chg >= 0 ? "up" : "down"}">${pct(chg)}</td>
+      <td class="num">${fmt(amt, 2)}</td><td class="num">${fmt(prev, 2)}</td><td class="num">${fmt(avg, 2)}</td>
+      <td class="num ${ratio >= 2 ? "up" : ""}">${fmt(ratio, 2)}×</td><td class="num">${fmt(best, 2)}×</td><td class="num">${longest}分</td>
+      <td class="num muted">${t}</td><td>${st === "放量" ? '<span class="chip up">放量</span>' : '<span class="chip">正常</span>'}</td>
+    </tr>`).join("");
+  }
+
+  const WATCH = ETFS.map((e, i) => ({
+    name: e[0], code: e[1], scale: 180 + i * 26.4, amt: e[6], ratio: 0.82 + (i % 7) * 0.11,
+    active: (i % 2 ? 1 : -1) * (2.4 + i * 0.36), chg: e[4], hold: i % 3 === 0 ? 42.6 + i : null
+  }));
+  let watchSort = { key: "amt", dir: -1 };
+  function renderWatch() {
+    const q = $("#watchSearch").value.trim().toLowerCase();
+    const rows = WATCH.filter(r => !q || r.name.toLowerCase().includes(q) || r.code.includes(q));
+    rows.sort((a, b) => {
+      const av = a[watchSort.key] ?? -Infinity, bv = b[watchSort.key] ?? -Infinity;
+      return (av > bv ? 1 : av < bv ? -1 : 0) * watchSort.dir;
+    });
+    $("#watchBody").innerHTML = rows.length ? rows.map(r => `<tr>
+      <td><div>${r.name}</div><div class="small muted mono">${r.code}</div></td>
+      <td class="num">${fmt(r.scale, 1)}</td>
+      <td class="num">${fmt(r.amt, 2)}</td>
+      <td class="num ${r.ratio >= 1 ? "up" : "down"}">${fmt(r.ratio, 2)}×</td>
+      <td class="num ${r.active >= 0 ? "up" : "down"}">${signed(r.active, 2)}</td>
+      <td class="num ${r.chg >= 0 ? "up" : "down"}">${pct(r.chg)}</td>
+      <td class="num">${sparkline(Array.from({ length: 30 }, (_, i) => 30 + Math.sin(i / 4 + r.amt) * 10 + i * 0.4), r.chg >= 0 ? "#e03131" : "#0f9d58")}</td>
+      <td class="num ${r.hold ? "" : "muted"}">${r.hold ? fmt(r.hold, 1) : "—"}</td>
+    </tr>`).join("") : `<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">没有匹配的基金</td></tr>`;
+  }
+
+  function renderActive() {
+    const rows = [
+      ["沪深300ETF华泰柏瑞", 6.82], ["创业板ETF易方达", 4.26], ["科创50ETF华夏", 3.18],
+      ["中证500ETF南方", 2.44], ["中证1000ETF南方", 1.86], ["中证A500ETF国泰", -1.24],
+      ["金融ETF国泰", -2.06], ["中证A500ETF富国", -2.84]
+    ];
+    const max = Math.max(...rows.map(r => Math.abs(r[1])));
+    $("#activeBars").innerHTML = rows.map(([n, v]) => {
+      const w = Math.abs(v) / max * 50;
+      const color = v >= 0 ? "#e03131" : "#0f9d58";
+      return `<div class="hbar"><span class="nm">${n}</span>
+        <span class="track"><span class="fill" style="width:${w}%;${v >= 0 ? "left:50%" : "right:50%"};background:${color}"></span></span>
+        <span class="v ${v >= 0 ? "up" : "down"}">${signed(v, 2)}</span></div>`;
+    }).join("");
+  }
+
+  function renderBias() {
+    drawChart($("#biasChart"), {
+      height: 210, labels: DAYS.slice(-60),
+      leftFmt: (v) => fmt(v, 0) + "%",
+      series: [
+        { name: "创业板ETF易方达", type: "line", values: BIAS_A.slice(-60), color: "#e03131" },
+        { name: "沪深300ETF华泰柏瑞", type: "line", values: BIAS_B.slice(-60), color: "#2b5cff" },
+        { name: "中证1000ETF南方", type: "line", values: BIAS_C.slice(-60), color: "#0f9d58" }
+      ],
+      aria: "60 日乖离率曲线"
+    });
+  }
+
+  function renderMargin() {
+    drawChart($("#marginChart"), {
+      height: 210, labels: DAYS.slice(-40),
+      leftFmt: (v) => fmt(v, 0) + "%",
+      series: [
+        { name: "融资余额变化", type: "line", values: MARGIN_A, color: "#2b5cff" },
+        { name: "融券余额变化", type: "line", values: MARGIN_B, color: "#e03131" }
+      ],
+      aria: "融资融券余额变化率曲线"
+    });
+    const zero = `<line class="zero-line" x1="46" y1="0" x2="46" y2="0"></line>`;
+  }
+
+  // ---------- 初始化 ----------
+  renderQuotes();
+  renderHeatmap();
+  renderShareChart();
+  renderDonut();
+  renderDaily();
+  renderYearChart();
+  renderAddChart();
+  renderCumChart(false);
+  renderNetChart();
+  renderRecovery();
+  renderCost();
+  renderCapital();
+  renderVolume();
+  renderHotChart();
+  renderMonitor();
+  renderWatch();
+  renderActive();
+  renderBias();
+  renderMargin();
+
+  $("#indexOverlay").addEventListener("change", (e) => renderCumChart(e.target.checked));
+  $("#watchSearch").addEventListener("input", renderWatch);
+
+  $$("#watchlist th[data-key]").forEach(th => {
+    th.classList.add("sortable");
+    th.addEventListener("click", () => {
+      const key = th.dataset.key;
+      watchSort = { key, dir: watchSort.key === key ? -watchSort.dir : -1 };
+      $$("#watchlist th[data-key]").forEach(h => h.removeAttribute("aria-sort"));
+      th.setAttribute("aria-sort", watchSort.dir === 1 ? "ascending" : "descending");
+      renderWatch();
+    });
+  });
+
+  $$(".state-bar .seg button").forEach(btn => btn.addEventListener("click", () => {
+    $$(".state-bar .seg button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    const el = $("#shareChart");
+    el.dataset.state = btn.dataset.state;
+    renderShareChart();
+  }));
+
+  // 导航高亮
+  const anchors = $$(".nav a");
+  const sections = anchors.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        anchors.forEach(a => a.classList.toggle("is-active", a.getAttribute("href") === `#${en.target.id}`));
+      }
+    });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  sections.forEach(s => io.observe(s));
+</script>
+</body>
+</html>
